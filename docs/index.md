@@ -97,9 +97,9 @@ flowchart LR
 
 [genieacs-container](https://geiserx.github.io/genieacs-container/) runs GenieACS itself in Docker or Kubernetes, [genieacs-sim-container](https://github.com/GeiserX/genieacs-sim-container) simulates devices for testing, [genieacs-mcp](https://geiserx.github.io/genieacs-mcp/) lets an AI assistant manage them, [genieacs-ansible](https://github.com/GeiserX/genieacs-ansible) manages them from Ansible, and [genieacs-services](https://github.com/GeiserX/genieacs-services) runs the GenieACS processes under systemd or Supervisord. The full list is on [genieacs-container's related projects](https://geiserx.github.io/genieacs-container/related/) page.
 
-## Support this project
+## Useful tools & discounts
 
-genieacs-ha is free. Hosting and hardware discounts, CashPilot and the direct ways to back the work are on [Support this project](support.md).
+Home Assistant hardware, a VPS for your GenieACS instance, and other tools from the same author: see [Tools & Discounts](tools.md).
 
 ## License
 
