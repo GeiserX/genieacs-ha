@@ -23,18 +23,24 @@ jobs:
 
   test:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        python-version: ['3.12', '3.13']
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
-          python-version: ${{ matrix.python-version }}
+          python-version: '3.12'
       - run: pip install -r requirements-test.txt
       - run: pytest tests/ -v --cov=custom_components --cov-report=xml --cov-fail-under=90
       - uses: codecov/codecov-action@v7
-        if: github.event_name == 'push' && matrix.python-version == '3.12'
+        if: github.event_name == 'push'
         with:
           fail_ci_if_error: false
+
+  test-py313:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - run: pip install -r requirements-test.txt
+      - run: pytest tests/ -v --cov=custom_components --cov-fail-under=90
