@@ -7,22 +7,67 @@
         "data": {
           "nbi_url": "NBI URL",
           "username": "Username",
-          "password": "Password"
+          "password": "Password",
+          "verify_ssl": "Verify SSL certificate"
         },
         "data_description": {
           "nbi_url": "The URL of the GenieACS NBI API (e.g. http://genieacs:7557).",
           "username": "HTTP Basic auth username (leave empty if auth is disabled).",
-          "password": "HTTP Basic auth password."
+          "password": "HTTP Basic auth password.",
+          "verify_ssl": "Disable only if your HTTPS reverse proxy uses a self-signed certificate."
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigure GenieACS",
+        "description": "Update the NBI URL, credentials, or SSL verification setting for your GenieACS instance.",
+        "data": {
+          "nbi_url": "NBI URL",
+          "username": "Username",
+          "password": "Password",
+          "verify_ssl": "Verify SSL certificate"
+        },
+        "data_description": {
+          "nbi_url": "The URL of the GenieACS NBI API (e.g. http://genieacs:7557).",
+          "username": "HTTP Basic auth username (leave empty to disable auth).",
+          "password": "Leave blank to keep the current password when the username is unchanged.",
+          "verify_ssl": "Disable only if your HTTPS reverse proxy uses a self-signed certificate."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Reauthenticate with GenieACS",
+        "description": "GenieACS rejected the stored credentials. Enter the updated username and password.",
+        "data": {
+          "username": "Username",
+          "password": "Password"
         }
       }
     },
     "error": {
       "cannot_connect": "Unable to connect to the GenieACS NBI. Verify the URL is correct and the service is running.",
       "invalid_auth": "Invalid credentials. Check the username and password.",
+      "invalid_url": "Enter a valid HTTP or HTTPS URL (for example http://genieacs:7557).",
       "unknown": "An unexpected error occurred."
     },
     "abort": {
-      "already_configured": "This GenieACS instance is already configured."
+      "already_configured": "This GenieACS instance is already configured.",
+      "reauth_successful": "Reauthentication was successful.",
+      "reconfigure_successful": "Configuration updated successfully."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "GenieACS options",
+        "description": "Adjust how often Home Assistant polls the GenieACS NBI and how long a device counts as online after its last inform.",
+        "data": {
+          "scan_interval": "Poll interval (seconds)",
+          "online_threshold": "Online threshold (seconds)"
+        },
+        "data_description": {
+          "scan_interval": "Between 10 and 3600 seconds (default: 60).",
+          "online_threshold": "Between 30 and 86400 seconds (default: 300)."
+        }
+      }
     }
   },
   "entity": {
@@ -49,6 +94,24 @@
       },
       "serial": {
         "name": "Serial number"
+      },
+      "last_inform": {
+        "name": "Last inform"
+      },
+      "hardware_version": {
+        "name": "Hardware version"
+      },
+      "wifi_ssid": {
+        "name": "Wi-Fi SSID"
+      },
+      "tags": {
+        "name": "Tags"
+      },
+      "optical_rx_power": {
+        "name": "Optical RX power"
+      },
+      "optical_tx_power": {
+        "name": "Optical TX power"
       }
     },
     "button": {
@@ -57,6 +120,9 @@
       },
       "refresh": {
         "name": "Refresh parameters"
+      },
+      "summon": {
+        "name": "Connection request"
       }
     }
   }

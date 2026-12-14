@@ -1,27 +1,23 @@
 # Agent Instructions
 
-This project uses **bd** (beads) for issue tracking. Run `bd prime` for full workflow context.
+## Repository map & quality gates
 
-> **Architecture in one line:** Issues live in a local Dolt database
-> (`.beads/dolt/`); cross-machine sync uses `bd dolt push/pull` (a
-> git-compatible protocol), stored under `refs/dolt/data` on your git
-> remote — separate from `refs/heads/*` where your code lives.
-> `.beads/issues.jsonl` is a passive export, not the wire protocol.
->
-> See [sync-concepts.md](https://github.com/gastownhall/beads/blob/main/docs/core-concepts/sync-concepts.md)
-> for the one-screen overview and anti-patterns (don't treat JSONL as the
-> source of truth; don't `bd import` during normal operation; don't
-> reach for third-party Dolt hosting before trying the default).
+`genieacs-ha` is a Home Assistant custom integration for GenieACS (`custom_components/genieacs/`).
 
-## Quick Reference
+- Integration code: `custom_components/genieacs/` (`__init__.py`, `api.py`, `coordinator.py`, `config_flow.py`, `diagnostics.py`, `services.py`, `services.yaml`, `entity.py`, `binary_sensor.py`, `sensor.py`, `button.py`, `const.py`, `strings.json`, `translations/en.json`, `manifest.json`).
+- Tests: `tests/` (runs without Home Assistant installed via shims in `tests/conftest.py`).
+- Docs: `docs/` built with Zensical (`zensical.toml`), validated by `.github/scripts/site-check.py`.
+
+Run all checks locally before opening a PR:
 
 ```bash
-bd ready              # Find available work
-bd show <id>          # View issue details
-bd update <id> --claim  # Claim work atomically
-bd close <id>         # Complete work
-bd dolt push          # Push beads data to remote
+pip install -r requirements-test.txt
+ruff check custom_components tests
+mypy custom_components
+pytest tests/ -v --cov=custom_components --cov-fail-under=90
 ```
+
+Keep `custom_components/genieacs/strings.json` and `custom_components/genieacs/translations/en.json` identical, and add any new page under `docs/` to `zensical.toml` `nav`.
 
 ## Non-Interactive Shell Commands
 

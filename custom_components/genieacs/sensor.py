@@ -2,25 +2,57 @@
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable
 from dataclasses import dataclass
-import logging
 from typing import Any
 
 from homeassistant.components.sensor import (
     SensorDeviceClass,
     SensorEntity,
     SensorEntityDescription,
+    SensorStateClass,
 )
-from homeassistant.const import EntityCategory, UnitOfTime
-from homeassistant.core import HomeAssistant
+from homeassistant.const import (
+    SIGNAL_STRENGTH_DECIBELS_MILLIWATT,
+    EntityCategory,
+    UnitOfTime,
+)
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import GenieAcsConfigEntry
+from .api import parse_last_inform
 from .coordinator import GenieAcsCoordinator
 from .entity import GenieAcsEntity
 
 _LOGGER = logging.getLogger(__name__)
+
+
+def _safe_int(value: Any) -> int | None:
+    """Convert a value to int, returning None on failure."""
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        return int(value)
+    except (ValueError, TypeError):
+        return None
+
+
+MAX_TAGS_STATE_LENGTH = 255
+
+
+def _format_tags(value: Any) -> str | None:
+    """Format a list of GenieACS tags as a comma-separated string (<=255 chars)."""
+    if not isinstance(value, list) or not value:
+        return None
+    cleaned = [str(tag) for tag in value if tag]
+    if not cleaned:
+        return None
+    joined = ", ".join(cleaned)
+    if len(joined) <= MAX_TAGS_STATE_LENGTH:
+        return joined
+    return joined[: MAX_TAGS_STATE_LENGTH - 3].rstrip(", ") + "..."
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -73,17 +105,58 @@ SENSOR_DESCRIPTIONS: tuple[GenieAcsSensorDescription, ...] = (
         entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=lambda d: d.get("serial"),
     ),
+    GenieAcsSensorDescription(
+        key="last_inform",
+        translation_key="last_inform",
+        device_class=SensorDeviceClass.TIMESTAMP,
+        icon="mdi:clock-check-outline",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda d: parse_last_inform(d.get("last_inform")),
+    ),
+    GenieAcsSensorDescription(
+        key="hardware_version",
+        translation_key="hardware_version",
+        icon="mdi:chip",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda d: d.get("hardware_version"),
+    ),
+    GenieAcsSensorDescription(
+        key="wifi_ssid",
+        translation_key="wifi_ssid",
+        icon="mdi:wifi",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda d: d.get("wifi_ssid"),
+    ),
+    GenieAcsSensorDescription(
+        key="tags",
+        translation_key="tags",
+        icon="mdi:tag-multiple-outline",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda d: _format_tags(d.get("tags")),
+    ),
+    GenieAcsSensorDescription(
+        key="optical_rx_power",
+        translation_key="optical_rx_power",
+        device_class=SensorDeviceClass.SIGNAL_STRENGTH,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=SIGNAL_STRENGTH_DECIBELS_MILLIWATT,
+        icon="mdi:laser-pointer",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+        value_fn=lambda d: d.get("optical_rx_power"),
+    ),
+    GenieAcsSensorDescription(
+        key="optical_tx_power",
+        translation_key="optical_tx_power",
+        device_class=SensorDeviceClass.SIGNAL_STRENGTH,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=SIGNAL_STRENGTH_DECIBELS_MILLIWATT,
+        icon="mdi:laser-pointer",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+        value_fn=lambda d: d.get("optical_tx_power"),
+    ),
 )
-
-
-def _safe_int(value: Any) -> int | None:
-    """Convert a value to int, returning None on failure."""
-    if value is None:
-        return None
-    try:
-        return int(value)
-    except (ValueError, TypeError):
-        return None
 
 
 async def async_setup_entry(
@@ -91,14 +164,25 @@ async def async_setup_entry(
     entry: GenieAcsConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    """Set up GenieACS sensors from a config entry."""
+    """Set up GenieACS sensors from a config entry with dynamic discovery."""
     coordinator: GenieAcsCoordinator = entry.runtime_data
-    entities: list[GenieAcsSensor] = [
-        GenieAcsSensor(coordinator, device_id, description)
-        for device_id in coordinator.data
-        for description in SENSOR_DESCRIPTIONS
-    ]
-    async_add_entities(entities)
+    known_devices: set[str] = set()
+
+    @callback
+    def _async_add_new_devices() -> None:
+        new_ids = set(coordinator.data) - known_devices
+        if not new_ids:
+            return
+        known_devices.update(new_ids)
+        entities = [
+            GenieAcsSensor(coordinator, device_id, description)
+            for device_id in sorted(new_ids)
+            for description in SENSOR_DESCRIPTIONS
+        ]
+        async_add_entities(entities)
+
+    _async_add_new_devices()
+    entry.async_on_unload(coordinator.async_add_listener(_async_add_new_devices))
 
 
 class GenieAcsSensor(GenieAcsEntity, SensorEntity):
@@ -124,3 +208,16 @@ class GenieAcsSensor(GenieAcsEntity, SensorEntity):
         if data is None:
             return None
         return self.entity_description.value_fn(data)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """Expose the complete tag list as an attribute on the tags sensor."""
+        if self.entity_description.key != "tags":
+            return None
+        data = self.device_data
+        if data is None:
+            return None
+        tags = data.get("tags")
+        if not isinstance(tags, list):
+            return None
+        return {"tags": [str(tag) for tag in tags if tag]}

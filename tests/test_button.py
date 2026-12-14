@@ -5,105 +5,50 @@ from __future__ import annotations
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
+from homeassistant.exceptions import HomeAssistantError
 
+from custom_components.genieacs.api import GenieAcsConnectionError
 from custom_components.genieacs.button import (
     BUTTON_DESCRIPTIONS,
     GenieAcsButton,
-    GenieAcsButtonDescription,
     async_setup_entry,
 )
 
 from .conftest import MOCK_DEVICE_NORMALIZED, make_coordinator
 
-
-# ---------------------------------------------------------------------------
-# BUTTON_DESCRIPTIONS constants
-# ---------------------------------------------------------------------------
-
-def test_button_descriptions_count() -> None:
-    """Test there are exactly two button descriptions (reboot + refresh)."""
-    assert len(BUTTON_DESCRIPTIONS) == 2
+DESCRIPTIONS_BY_KEY = {d.key: d for d in BUTTON_DESCRIPTIONS}
 
 
-def test_reboot_button_description() -> None:
-    """Test reboot button description fields."""
-    reboot = BUTTON_DESCRIPTIONS[0]
-    assert reboot.key == "reboot"
-    assert reboot.translation_key == "reboot"
-    assert reboot.icon == "mdi:restart"
+def test_button_descriptions() -> None:
+    """Test reboot, refresh, and summon button descriptions."""
+    assert [d.key for d in BUTTON_DESCRIPTIONS] == ["reboot", "refresh", "summon"]
+    assert DESCRIPTIONS_BY_KEY["reboot"].icon == "mdi:restart"
+    assert DESCRIPTIONS_BY_KEY["refresh"].icon == "mdi:refresh"
+    assert DESCRIPTIONS_BY_KEY["summon"].icon == "mdi:bell-ring-outline"
 
 
-def test_refresh_button_description() -> None:
-    """Test refresh button description fields."""
-    refresh = BUTTON_DESCRIPTIONS[1]
-    assert refresh.key == "refresh"
-    assert refresh.translation_key == "refresh"
-    assert refresh.icon == "mdi:refresh"
-
-
-# ---------------------------------------------------------------------------
-# GenieAcsButton
-# ---------------------------------------------------------------------------
-
-def test_button_unique_id() -> None:
-    """Test that unique_id is composed of device_id and key."""
+def test_button_unique_ids() -> None:
+    """Test unique_id composition."""
     coordinator = make_coordinator()
-    button = GenieAcsButton(coordinator, "my-device", BUTTON_DESCRIPTIONS[0])
-    assert button._attr_unique_id == "my-device_reboot"
+    assert GenieAcsButton(coordinator, "d1", DESCRIPTIONS_BY_KEY["reboot"])._attr_unique_id == "d1_reboot"
+    assert GenieAcsButton(coordinator, "d1", DESCRIPTIONS_BY_KEY["refresh"])._attr_unique_id == "d1_refresh"
+    assert GenieAcsButton(coordinator, "d1", DESCRIPTIONS_BY_KEY["summon"])._attr_unique_id == "d1_summon"
 
-
-def test_button_unique_id_refresh() -> None:
-    """Test unique_id for the refresh button."""
-    coordinator = make_coordinator()
-    button = GenieAcsButton(coordinator, "my-device", BUTTON_DESCRIPTIONS[1])
-    assert button._attr_unique_id == "my-device_refresh"
-
-
-def test_button_entity_description_set() -> None:
-    """Test that entity_description is set on the button."""
-    coordinator = make_coordinator()
-    desc = BUTTON_DESCRIPTIONS[0]
-    button = GenieAcsButton(coordinator, "dev", desc)
-    assert button.entity_description is desc
-
-
-# ---------------------------------------------------------------------------
-# async_press
-# ---------------------------------------------------------------------------
 
 @pytest.mark.asyncio
 async def test_reboot_press_calls_api() -> None:
     """Test pressing reboot calls async_reboot_device."""
     client = MagicMock()
     client.async_reboot_device = AsyncMock()
-    client.async_get_devices = AsyncMock(return_value=[])
-    client._nbi_url = "http://x:7557"
+    client.nbi_url = "http://x:7557"
 
     coordinator = make_coordinator(client=client)
     coordinator.async_request_refresh = AsyncMock()
 
-    button = GenieAcsButton(coordinator, "dev-123", BUTTON_DESCRIPTIONS[0])
+    button = GenieAcsButton(coordinator, "dev-123", DESCRIPTIONS_BY_KEY["reboot"])
     await button.async_press()
 
     client.async_reboot_device.assert_awaited_once_with("dev-123")
-    coordinator.async_request_refresh.assert_awaited_once()
-
-
-@pytest.mark.asyncio
-async def test_refresh_press_calls_api() -> None:
-    """Test pressing refresh calls async_refresh_device."""
-    client = MagicMock()
-    client.async_refresh_device = AsyncMock()
-    client.async_get_devices = AsyncMock(return_value=[])
-    client._nbi_url = "http://x:7557"
-
-    coordinator = make_coordinator(client=client)
-    coordinator.async_request_refresh = AsyncMock()
-
-    button = GenieAcsButton(coordinator, "dev-123", BUTTON_DESCRIPTIONS[1])
-    await button.async_press()
-
-    client.async_refresh_device.assert_awaited_once_with("dev-123", None)
     coordinator.async_request_refresh.assert_awaited_once()
 
 
@@ -112,71 +57,74 @@ async def test_refresh_press_passes_device_root() -> None:
     """Pressing refresh passes the root from the coordinator's device data."""
     client = MagicMock()
     client.async_refresh_device = AsyncMock()
-    client._nbi_url = "http://x:7557"
+    client.nbi_url = "http://x:7557"
 
     coordinator = make_coordinator(client=client)
     coordinator.async_request_refresh = AsyncMock()
 
     button = GenieAcsButton(
-        coordinator, "001122-TestRouter-AABBCC", BUTTON_DESCRIPTIONS[1]
+        coordinator, "001122-TestRouter-AABBCC", DESCRIPTIONS_BY_KEY["refresh"]
     )
     await button.async_press()
 
     client.async_refresh_device.assert_awaited_once_with(
         "001122-TestRouter-AABBCC", "Device"
     )
+    coordinator.async_request_refresh.assert_awaited_once()
 
-
-# ---------------------------------------------------------------------------
-# async_setup_entry
-# ---------------------------------------------------------------------------
 
 @pytest.mark.asyncio
-async def test_async_setup_entry_creates_buttons() -> None:
-    """Test that async_setup_entry creates 2 buttons per device."""
-    coordinator = make_coordinator(devices={
-        "dev1": MOCK_DEVICE_NORMALIZED,
-        "dev2": {**MOCK_DEVICE_NORMALIZED, "device_id": "dev2"},
-    })
+async def test_summon_press_calls_api() -> None:
+    """Pressing summon calls async_summon_device with device root."""
+    client = MagicMock()
+    client.async_summon_device = AsyncMock()
+    client.nbi_url = "http://x:7557"
+
+    coordinator = make_coordinator(client=client)
+    coordinator.async_request_refresh = AsyncMock()
+
+    button = GenieAcsButton(
+        coordinator, "001122-TestRouter-AABBCC", DESCRIPTIONS_BY_KEY["summon"]
+    )
+    await button.async_press()
+
+    client.async_summon_device.assert_awaited_once_with(
+        "001122-TestRouter-AABBCC", "Device"
+    )
+    coordinator.async_request_refresh.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_button_press_wraps_api_error_as_home_assistant_error() -> None:
+    """GenieAcsError during button press is surfaced as HomeAssistantError."""
+    client = MagicMock()
+    client.async_reboot_device = AsyncMock(side_effect=GenieAcsConnectionError("down"))
+    client.nbi_url = "http://x:7557"
+
+    coordinator = make_coordinator(client=client)
+    coordinator.async_request_refresh = AsyncMock()
+
+    button = GenieAcsButton(coordinator, "dev-123", DESCRIPTIONS_BY_KEY["reboot"])
+    with pytest.raises(HomeAssistantError, match="Failed to execute 'reboot'"):
+        await button.async_press()
+
+
+@pytest.mark.asyncio
+async def test_async_setup_entry_creates_and_discovers_buttons() -> None:
+    """Test setup creates 3 buttons per device and dynamically adds new devices."""
+    coordinator = make_coordinator(devices={"dev1": MOCK_DEVICE_NORMALIZED})
 
     entry = MagicMock()
     entry.runtime_data = coordinator
 
-    added: list = []
+    added: list[GenieAcsButton] = []
     hass = MagicMock()
     await async_setup_entry(hass, entry, added.extend)
 
-    assert len(added) == 4  # 2 devices * 2 button types
-    assert all(isinstance(e, GenieAcsButton) for e in added)
+    assert len(added) == 3
+    keys = {b._attr_unique_id.split("_", 1)[1] for b in added if b._attr_unique_id}
+    assert keys == {"reboot", "refresh", "summon"}
 
-
-@pytest.mark.asyncio
-async def test_async_setup_entry_no_devices() -> None:
-    """Test no buttons created when there are no devices."""
-    coordinator = make_coordinator(devices={})
-
-    entry = MagicMock()
-    entry.runtime_data = coordinator
-
-    added: list = []
-    hass = MagicMock()
-    await async_setup_entry(hass, entry, added.extend)
-
-    assert len(added) == 0
-
-
-@pytest.mark.asyncio
-async def test_async_setup_entry_single_device() -> None:
-    """Test that a single device gets exactly 2 buttons."""
-    coordinator = make_coordinator()
-
-    entry = MagicMock()
-    entry.runtime_data = coordinator
-
-    added: list = []
-    hass = MagicMock()
-    await async_setup_entry(hass, entry, added.extend)
-
-    assert len(added) == 2
-    keys = {b._attr_unique_id.split("_", 1)[1] for b in added}
-    assert keys == {"reboot", "refresh"}
+    coordinator.data["dev2"] = {**MOCK_DEVICE_NORMALIZED, "device_id": "dev2"}
+    coordinator.async_update_listeners()
+    assert len(added) == 6

@@ -27,6 +27,8 @@ nav = [
       { "How it works" = "how-it-works.md" },
       { Troubleshooting = "troubleshooting.md" },
       { Development = "development.md" },
+      { "Tidy report" = "tidy-report.md" },
+      { "User journeys" = "user-journeys.md" },
     ] },
   { "Tools & Discounts" = "tools.md" },
 ]
