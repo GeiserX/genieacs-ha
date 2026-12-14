@@ -840,3 +840,54 @@ def test_exception_hierarchy() -> None:
     assert issubclass(GenieAcsConnectionError, GenieAcsError)
     assert issubclass(GenieAcsAuthError, GenieAcsError)
     assert issubclass(GenieAcsError, Exception)
+
+
+def test_optical_power_rejects_non_finite_and_scales_tr181() -> None:
+    """Optical extractor rejects NaN/Inf and scales TR-181 thousandths of dBm."""
+    raw = {
+        "Device": {
+            "Optical": {
+                "Interface": {
+                    "1": {
+                        "OpticalSignalLevel": {"_value": "nan"},
+                        "RxPower": {"_value": -17.25},
+                        "TransmitOpticalLevel": {"_value": "inf"},
+                        "TxPower": {"_value": 1.8},
+                    }
+                }
+            }
+        }
+    }
+    client = GenieAcsApiClient(None, "http://127.0.0.1:7557")  # type: ignore[arg-type]
+    normalized = client._normalize_device({"_id": "ont1", **raw})
+    assert normalized["optical_rx_power"] == -17.25
+    assert normalized["optical_tx_power"] == 1.8
+
+
+def test_wan_ip_rejects_unspecified_primary_ppp_and_falls_back() -> None:
+    """Unspecified primary WANPPPConnection IP ('::') falls back to valid TR-181 IP."""
+    raw = {
+        "Device": {
+            "WANDevice": {
+                "1": {
+                    "WANConnectionDevice": {
+                        "1": {
+                            "WANPPPConnection": {
+                                "1": {"ExternalIPAddress": {"_value": "::"}}
+                            }
+                        }
+                    }
+                }
+            },
+            "IP": {
+                "Interface": {
+                    "1": {
+                        "IPv4Address": {
+                            "1": {"IPAddress": {"_value": "198.51.100.42"}}
+                        }
+                    }
+                }
+            },
+        }
+    }
+    assert GenieAcsApiClient._extract_wan_ip(raw) == "198.51.100.42"

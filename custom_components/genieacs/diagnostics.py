@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from typing import Any
+from urllib.parse import urlsplit, urlunsplit
 
 from homeassistant.components.diagnostics import async_redact_data
 from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
@@ -10,12 +11,13 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceEntry
 
 from . import GenieAcsConfigEntry
-from .const import DOMAIN
+from .const import CONF_NBI_URL, DOMAIN
 
 TO_REDACT: set[str] = {
     CONF_USERNAME,
     CONF_PASSWORD,
     "Authorization",
+    "Username",
     "Password",
     "PreSharedKey",
     "KeyPassphrase",
@@ -24,6 +26,22 @@ TO_REDACT: set[str] = {
     "ConnectionRequestUsername",
     "STUNPassword",
 }
+
+
+def _sanitize_url(url: str) -> str:
+    """Strip any embedded userinfo credentials from a URL before diagnostics export."""
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        return "**REDACTED**"
+    if parts.username is None and parts.password is None:
+        return url
+    host = parts.hostname or ""
+    if ":" in host:
+        host = f"[{host}]"
+    port = f":{parts.port}" if parts.port is not None else ""
+    netloc = f"**REDACTED**@{host}{port}"
+    return urlunsplit((parts.scheme, netloc, parts.path, parts.query, parts.fragment))
 
 
 async def async_get_config_entry_diagnostics(
@@ -35,9 +53,12 @@ async def async_get_config_entry_diagnostics(
         device_id: {k: v for k, v in data.items() if k != "raw"}
         for device_id, data in coordinator.data.items()
     }
+    entry_data = dict(entry.data)
+    if isinstance(entry_data.get(CONF_NBI_URL), str):
+        entry_data[CONF_NBI_URL] = _sanitize_url(entry_data[CONF_NBI_URL])
     return {
         "entry": {
-            "data": async_redact_data(dict(entry.data), TO_REDACT),
+            "data": async_redact_data(entry_data, TO_REDACT),
             "options": dict(entry.options),
         },
         "coordinator": {

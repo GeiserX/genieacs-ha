@@ -39,12 +39,20 @@ def _safe_int(value: Any) -> int | None:
         return None
 
 
+MAX_TAGS_STATE_LENGTH = 255
+
+
 def _format_tags(value: Any) -> str | None:
-    """Format a list of GenieACS tags as a comma-separated string."""
+    """Format a list of GenieACS tags as a comma-separated string (<=255 chars)."""
     if not isinstance(value, list) or not value:
         return None
     cleaned = [str(tag) for tag in value if tag]
-    return ", ".join(cleaned) if cleaned else None
+    if not cleaned:
+        return None
+    joined = ", ".join(cleaned)
+    if len(joined) <= MAX_TAGS_STATE_LENGTH:
+        return joined
+    return joined[: MAX_TAGS_STATE_LENGTH - 3].rstrip(", ") + "..."
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -200,3 +208,16 @@ class GenieAcsSensor(GenieAcsEntity, SensorEntity):
         if data is None:
             return None
         return self.entity_description.value_fn(data)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """Expose the complete tag list as an attribute on the tags sensor."""
+        if self.entity_description.key != "tags":
+            return None
+        data = self.device_data
+        if data is None:
+            return None
+        tags = data.get("tags")
+        if not isinstance(tags, list):
+            return None
+        return {"tags": [str(tag) for tag in tags if tag]}

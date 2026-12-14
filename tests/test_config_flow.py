@@ -259,6 +259,8 @@ async def test_step_reconfigure_keeps_existing_password_when_blank() -> None:
         )
 
     assert result["type"] == "abort"
+    assert result["unique_id"] == "https://new:7557"
+    assert flow._reconfigure_entry.unique_id == "https://new:7557"
     assert result["title"] == "GenieACS (https://new:7557)"
     assert result["data_updates"] == {
         CONF_NBI_URL: "https://new:7557",
@@ -270,7 +272,7 @@ async def test_step_reconfigure_keeps_existing_password_when_blank() -> None:
 
 @pytest.mark.asyncio
 async def test_step_reconfigure_invalid_url() -> None:
-    """Reconfigure rejects invalid URL."""
+    """Reconfigure rejects invalid and malformed bracketed IPv6 URLs."""
     flow = GenieAcsConfigFlow()
     flow.hass = MagicMock()
     flow._reconfigure_entry = ConfigEntry(
@@ -278,9 +280,10 @@ async def test_step_reconfigure_invalid_url() -> None:
         unique_id="http://old:7557",
     )
 
-    result = await flow.async_step_reconfigure(user_input={CONF_NBI_URL: "bad-url"})
-    assert result["type"] == "form"
-    assert result["errors"] == {CONF_NBI_URL: "invalid_url"}
+    for bad_url in ("bad-url", "http://[::1", "http://:7557"):
+        result = await flow.async_step_reconfigure(user_input={CONF_NBI_URL: bad_url})
+        assert result["type"] == "form"
+        assert result["errors"] == {CONF_NBI_URL: "invalid_url"}
 
 
 # ---------------------------------------------------------------------------

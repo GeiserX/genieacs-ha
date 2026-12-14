@@ -36,11 +36,29 @@ def test_safe_int_variants() -> None:
 
 
 def test_format_tags() -> None:
-    """Test _format_tags joins non-empty tags or returns None."""
+    """Test _format_tags joins non-empty tags, caps at 255 chars, or returns None."""
     assert _format_tags(["fiber", "vip"]) == "fiber, vip"
     assert _format_tags([]) is None
     assert _format_tags([""]) is None
     assert _format_tags(None) is None
+    long_tags = [f"tag-{i:02d}-" + "x" * 24 for i in range(10)]
+    formatted = _format_tags(long_tags)
+    assert formatted is not None
+    assert len(formatted) <= 255
+    assert formatted.endswith("...")
+
+
+def test_tags_sensor_exposes_full_tag_list_attribute() -> None:
+    """Tags sensor exposes full list as extra_state_attributes even when truncated."""
+    long_tags = [f"tag-{i:02d}-" + "x" * 24 for i in range(10)]
+    coordinator = make_coordinator(
+        devices={"dev1": {**MOCK_DEVICE_NORMALIZED, "tags": long_tags}}
+    )
+    tags_sensor = GenieAcsSensor(coordinator, "dev1", DESCRIPTIONS_BY_KEY["tags"])
+    assert len(tags_sensor.native_value) <= 255
+    assert tags_sensor.extra_state_attributes == {"tags": long_tags}
+    wan_sensor = GenieAcsSensor(coordinator, "dev1", DESCRIPTIONS_BY_KEY["wan_ip"])
+    assert wan_sensor.extra_state_attributes is None
 
 
 def test_sensor_descriptions_count_and_keys() -> None:

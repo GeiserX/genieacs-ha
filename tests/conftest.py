@@ -137,12 +137,16 @@ def _make_ha_mocks() -> dict[str, Any]:
             self,
             entry: Any,
             *,
+            unique_id: str | None = None,
             title: str | None = None,
             data_updates: dict[str, Any] | None = None,
         ) -> dict[str, Any]:
+            if unique_id is not None:
+                entry.unique_id = unique_id
             return {
                 "type": "abort",
                 "reason": "reconfigure_successful",
+                "unique_id": unique_id,
                 "title": title,
                 "data_updates": data_updates,
             }
@@ -434,8 +438,8 @@ MOCK_DEVICE_RAW = {
         "Optical": {
             "Interface": {
                 "1": {
-                    "RxPower": {"_value": -18.5},
-                    "TxPower": {"_value": 2.1},
+                    "OpticalSignalLevel": {"_value": -18500},
+                    "TransmitOpticalLevel": {"_value": 2100},
                 }
             }
         },

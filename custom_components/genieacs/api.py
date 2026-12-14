@@ -6,6 +6,7 @@ import base64
 import ipaddress
 import json
 import logging
+import math
 from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import quote
@@ -109,13 +110,14 @@ def _is_valid_wan_ip(value: Any) -> bool:
 
 
 def _safe_float(value: Any) -> float | None:
-    """Convert a value to float, returning None on failure."""
+    """Convert a value to a finite float, returning None on failure."""
     if value is None or isinstance(value, bool):
         return None
     try:
-        return float(value)
+        parsed = float(value)
     except (ValueError, TypeError):
         return None
+    return parsed if math.isfinite(parsed) else None
 
 
 class GenieAcsApiClient:
@@ -285,8 +287,8 @@ class GenieAcsApiClient:
         # 1. Fast path: standard primary IP and PPPoE connections
         for suffix in (PARAM_WAN_IP, PARAM_WAN_PPP_IP):
             val = cls._get_param(raw, suffix)
-            if isinstance(val, str) and val.strip() and val.strip() != "0.0.0.0":
-                return val.strip()
+            if _is_valid_wan_ip(val):
+                return str(val).strip()
 
         # 2. Scan all TR-098/TR-181 WANDevice connection instances
         for root in (TR181_ROOT, TR098_ROOT):
@@ -377,12 +379,14 @@ class GenieAcsApiClient:
         return None
 
     @staticmethod
-    def _extract_optical_power(raw: dict[str, Any], paths: tuple[str, ...]) -> float | None:
+    def _extract_optical_power(
+        raw: dict[str, Any], paths: tuple[tuple[str, float], ...]
+    ) -> float | None:
         """Extract optical power in dBm from TR-181 or common ONT vendor paths."""
-        for path in paths:
+        for path, divisor in paths:
             val = _safe_float(_get_nested(raw, path))
             if val is not None:
-                return val
+                return round(val / divisor, 4) if divisor != 1.0 else val
         return None
 
     def _normalize_device(self, raw: dict[str, Any]) -> dict[str, Any]:

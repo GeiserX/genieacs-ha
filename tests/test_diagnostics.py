@@ -43,6 +43,23 @@ async def test_config_entry_diagnostics_redacts_credentials() -> None:
 
 
 @pytest.mark.asyncio
+async def test_config_entry_diagnostics_redacts_url_credentials() -> None:
+    """Config entry diagnostics strips credentials embedded in nbi_url."""
+    coordinator = make_coordinator()
+    entry = ConfigEntry(
+        data={CONF_NBI_URL: "https://user:embedded-secret@acs.example.com:7557/nbi"},
+    )
+    entry.runtime_data = coordinator
+
+    diag = await async_get_config_entry_diagnostics(MagicMock(), entry)
+
+    assert "embedded-secret" not in diag["entry"]["data"][CONF_NBI_URL]
+    assert diag["entry"]["data"][CONF_NBI_URL] == (
+        "https://**REDACTED**@acs.example.com:7557/nbi"
+    )
+
+
+@pytest.mark.asyncio
 async def test_device_diagnostics_redacts_sensitive_tr069_keys() -> None:
     """Device diagnostics returns device data with sensitive TR-069 keys redacted."""
     raw_with_secret = {
@@ -52,6 +69,17 @@ async def test_device_diagnostics_redacts_sensitive_tr069_keys() -> None:
             "Device": {
                 "WiFi": {"Security": {"KeyPassphrase": {"_value": "my-wifi-pass"}}},
                 "ManagementServer": {"ConnectionRequestPassword": {"_value": "cpe-pass"}},
+                "WANDevice": {
+                    "1": {
+                        "WANConnectionDevice": {
+                            "1": {
+                                "WANPPPConnection": {
+                                    "1": {"Username": {"_value": "ppp-login"}}
+                                }
+                            }
+                        }
+                    }
+                },
             },
         },
     }
@@ -69,6 +97,10 @@ async def test_device_diagnostics_redacts_sensitive_tr069_keys() -> None:
     assert wifi_sec["KeyPassphrase"] == "**REDACTED**"
     mgmt = diag["data"]["raw"]["Device"]["ManagementServer"]
     assert mgmt["ConnectionRequestPassword"] == "**REDACTED**"
+    ppp = diag["data"]["raw"]["Device"]["WANDevice"]["1"]["WANConnectionDevice"]["1"][
+        "WANPPPConnection"
+    ]["1"]
+    assert ppp["Username"] == "**REDACTED**"
 
 
 @pytest.mark.asyncio

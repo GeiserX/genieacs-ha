@@ -41,7 +41,7 @@ Either raise **Online threshold** under **Settings > Devices & services > GenieA
 The integration displays what GenieACS has stored. If a parameter is missing on the device's page in the GenieACS UI, it will also be Unknown in Home Assistant.
 
 - For Firmware, Hardware version, or Uptime, press **Refresh parameters** on the device.
-- For WAN IP address, the integration checks TR-098 `WANIPConnection` and `WANPPPConnection`, TR-181 `Device.PPP.Interface`, and TR-181 `Device.IP.Interface`. If your device stores its external IP under another vendor subtree, call `genieacs.refresh_object` on the WAN object or check the device diagnostics download.
+- For WAN IP address, the integration checks TR-098 `WANIPConnection` and `WANPPPConnection`, TR-181 `Device.PPP.Interface`, and TR-181 `Device.IP.Interface`. If a supported path is empty in GenieACS, call `genieacs.refresh_object` on that WAN object. If your device stores its external IP under an unsupported vendor subtree, inspect the device diagnostics download and open an issue with the path so extractor support can be added.
 - Optical RX and TX power sensors are disabled by default. Enable them on the device page under **Diagnostic** for fiber ONTs.
 
 ## Reboot, Refresh parameters, or Connection request does nothing
@@ -66,4 +66,4 @@ Open an [issue](https://github.com/GeiserX/genieacs-ha/issues) with:
       custom_components.genieacs: debug
   ```
 
-Remove any public IP addresses or serial numbers before pasting. Report security issues through the [security policy](https://github.com/GeiserX/genieacs-ha/blob/main/SECURITY.md), never in a public issue.
+Review the download and remove any remaining credentials, public IP addresses, or serial numbers before pasting. Report security issues through the [security policy](https://github.com/GeiserX/genieacs-ha/blob/main/SECURITY.md), never in a public issue.

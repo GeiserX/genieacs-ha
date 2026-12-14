@@ -40,7 +40,7 @@ The integration checks `Device.` first and `InternetGatewayDevice.` second. WAN 
 
 The integration registers two services for advanced TR-069 automations:
 
-- `genieacs.refresh_object`: queue a `refreshObject` task for a specific `device_id` and `object_name` (for example `Device.WANDevice`).
+- `genieacs.refresh_object`: queue a `refreshObject` task for a specific `device_id` and `object_name` (for example `Device.DeviceInfo`).
 - `genieacs.set_parameter`: queue a `setParameterValues` task for a `device_id`, `parameter_name`, `parameter_value`, and optional `parameter_type` (default `xsd:string`).
 
 ## Example automation

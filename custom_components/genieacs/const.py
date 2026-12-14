@@ -13,7 +13,7 @@ DEFAULT_NBI_URL: Final = "http://localhost:7557"
 DEFAULT_VERIFY_SSL: Final = True
 DEFAULT_SCAN_INTERVAL: Final = 60
 DEFAULT_TIMEOUT: Final = 15
-DEFAULT_TASK_TIMEOUT: Final = 20
+DEFAULT_TASK_TIMEOUT: Final = 130
 ONLINE_THRESHOLD_SECONDS: Final = 300
 
 MIN_SCAN_INTERVAL: Final = 10
@@ -41,18 +41,22 @@ PARAM_WAN_PPP_IP: Final = (
 PARAM_WIFI_SSID_TR181: Final = "WiFi.SSID.1.SSID"
 PARAM_WIFI_SSID_TR098: Final = "LANDevice.1.WLANConfiguration.1.SSID"
 
-# Optical power paths for fiber ONTs (TR-181 and common TR-098 vendor extensions)
-OPTICAL_RX_PATHS: Final[tuple[str, ...]] = (
-    "Device.Optical.Interface.1.RxPower",
-    "InternetGatewayDevice.WANDevice.1.X_GponInterafceConfig.RXPower",
-    "InternetGatewayDevice.WANDevice.1.X_HW_OpticalInfo.RxPower",
-    "InternetGatewayDevice.WANDevice.1.X_ZTE-COM_OpticalInfo.RxPower",
+# Optical power paths for fiber ONTs as (parameter_path, divisor_to_dBm).
+# TR-181 Device:2.16 reports OpticalSignalLevel and TransmitOpticalLevel in
+# thousandths of dBm (divisor 1000.0); common vendor extensions report dBm.
+OPTICAL_RX_PATHS: Final[tuple[tuple[str, float], ...]] = (
+    ("Device.Optical.Interface.1.OpticalSignalLevel", 1000.0),
+    ("Device.Optical.Interface.1.RxPower", 1.0),
+    ("InternetGatewayDevice.WANDevice.1.X_GponInterafceConfig.RXPower", 1.0),
+    ("InternetGatewayDevice.WANDevice.1.X_HW_OpticalInfo.RxPower", 1.0),
+    ("InternetGatewayDevice.WANDevice.1.X_ZTE-COM_OpticalInfo.RxPower", 1.0),
 )
-OPTICAL_TX_PATHS: Final[tuple[str, ...]] = (
-    "Device.Optical.Interface.1.TxPower",
-    "InternetGatewayDevice.WANDevice.1.X_GponInterafceConfig.TXPower",
-    "InternetGatewayDevice.WANDevice.1.X_HW_OpticalInfo.TxPower",
-    "InternetGatewayDevice.WANDevice.1.X_ZTE-COM_OpticalInfo.TxPower",
+OPTICAL_TX_PATHS: Final[tuple[tuple[str, float], ...]] = (
+    ("Device.Optical.Interface.1.TransmitOpticalLevel", 1000.0),
+    ("Device.Optical.Interface.1.TxPower", 1.0),
+    ("InternetGatewayDevice.WANDevice.1.X_GponInterafceConfig.TXPower", 1.0),
+    ("InternetGatewayDevice.WANDevice.1.X_HW_OpticalInfo.TxPower", 1.0),
+    ("InternetGatewayDevice.WANDevice.1.X_ZTE-COM_OpticalInfo.TxPower", 1.0),
 )
 
 # Service names and attributes

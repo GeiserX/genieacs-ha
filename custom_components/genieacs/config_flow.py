@@ -52,8 +52,12 @@ def _validate_and_normalize_url(raw_url: str) -> str | None:
     normalized = raw_url.strip().rstrip("/")
     if not normalized:
         return None
-    parsed = urlparse(normalized)
-    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+    try:
+        parsed = urlparse(normalized)
+        hostname = parsed.hostname
+    except ValueError:
+        return None
+    if parsed.scheme not in ("http", "https") or not hostname:
         return None
     return normalized
 
@@ -176,6 +180,7 @@ class GenieAcsConfigFlow(ConfigFlow, domain=DOMAIN):  # type: ignore[call-arg]
                     }
                     return self.async_update_reload_and_abort(
                         reconfigure_entry,
+                        unique_id=nbi_url,
                         title=f"GenieACS ({nbi_url})",
                         data_updates=updates,
                     )
