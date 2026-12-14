@@ -2,24 +2,15 @@
 
 from __future__ import annotations
 
-from unittest.mock import MagicMock
-
-import pytest
-
 from custom_components.genieacs.api import GenieAcsApiClient
 from custom_components.genieacs.const import DOMAIN
 from custom_components.genieacs.entity import GenieAcsEntity
 
 from .conftest import (
-    MOCK_DEVICE_NORMALIZED,
     MOCK_DEVICE_RAW_DEVICEID_ONLY,
     make_coordinator,
 )
 
-
-# ---------------------------------------------------------------------------
-# Construction
-# ---------------------------------------------------------------------------
 
 def test_entity_stores_device_id() -> None:
     """Test that entity stores the device_id."""
@@ -35,10 +26,6 @@ def test_entity_has_entity_name() -> None:
     assert entity._attr_has_entity_name is True
 
 
-# ---------------------------------------------------------------------------
-# device_data
-# ---------------------------------------------------------------------------
-
 def test_device_data_returns_data() -> None:
     """Test device_data returns data when device exists."""
     coordinator = make_coordinator()
@@ -53,10 +40,6 @@ def test_device_data_returns_none_when_missing() -> None:
     entity = GenieAcsEntity(coordinator, "nonexistent")
     assert entity.device_data is None
 
-
-# ---------------------------------------------------------------------------
-# available
-# ---------------------------------------------------------------------------
 
 def test_available_when_data_present() -> None:
     """Test entity is available when device data exists."""
@@ -82,12 +65,8 @@ def test_not_available_when_coordinator_fails() -> None:
     assert entity.available is False
 
 
-# ---------------------------------------------------------------------------
-# device_info
-# ---------------------------------------------------------------------------
-
 def test_device_info_with_full_data() -> None:
-    """Test device_info with complete device data."""
+    """Test device_info with complete device data including serial and hw_version."""
     coordinator = make_coordinator()
     entity = GenieAcsEntity(coordinator, "001122-TestRouter-AABBCC")
     info = entity.device_info
@@ -96,6 +75,8 @@ def test_device_info_with_full_data() -> None:
     assert info.name == "TestMfg TestModel"
     assert info.manufacturer == "TestMfg"
     assert info.model == "TestModel"
+    assert info.serial_number == "AABBCC"
+    assert info.hw_version == "HW-1.0"
     assert info.sw_version == "1.2.3"
     assert info.configuration_url == "http://genieacs:7557"
 
@@ -153,13 +134,12 @@ def test_device_info_when_no_device_data() -> None:
     entity = GenieAcsEntity(coordinator, "gone-device")
     info = entity.device_info
 
-    # Should not raise; uses device_id as name
     assert info.name == "gone-device"
     assert info.identifiers == {(DOMAIN, "gone-device")}
 
 
 def test_device_info_name_from_device_id_fallback() -> None:
-    """A device known only by _deviceId is named "<manufacturer> <product class>"."""
+    """A device known only by _deviceId is named '<manufacturer> <product class>'."""
     client = GenieAcsApiClient.__new__(GenieAcsApiClient)
     data = client._normalize_device(MOCK_DEVICE_RAW_DEVICEID_ONLY)
     coordinator = make_coordinator(devices={data["device_id"]: data})

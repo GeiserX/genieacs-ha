@@ -19,21 +19,21 @@ A Home Assistant custom integration for managing TR-069 CPE devices (routers, ON
 
 ## Features
 
-- Discovers every CPE your GenieACS manages through the NBI REST API and creates one Home Assistant device per CPE.
-- Online binary sensor: on when the device reported within the last 5 minutes.
-- Sensors for WAN IP, uptime, firmware, manufacturer, model and serial number.
-- Reboot and Refresh parameters buttons that send TR-069 tasks.
-- Reads both TR-181 (`Device.`) and TR-098 (`InternetGatewayDevice.`) parameter trees.
-- Optional HTTP Basic auth for the NBI; polls every 60 seconds.
+- Discovers every CPE your GenieACS manages through the NBI REST API and adds new devices automatically on subsequent polls.
+- Online binary sensor with configurable threshold (default 5 minutes) and Last inform timestamp sensor.
+- Sensors for WAN IP (TR-098 IP/PPPoE and TR-181 IP/PPP), uptime, firmware, hardware version, manufacturer, model, serial number, Wi-Fi SSID, GenieACS tags, and opt-in fiber optical RX/TX power.
+- Reboot, Refresh parameters, and Connection request buttons that queue TR-069 tasks.
+- Domain services (`genieacs.refresh_object` and `genieacs.set_parameter`) for custom TR-069 automations.
+- Options flow (poll interval and Online threshold), reconfigure flow, automatic reauthentication on HTTP 401, optional SSL verification toggle, and redacted diagnostics downloads.
 
 ## Quick start
 
-1. In HACS, search for **GenieACS**, download it and restart Home Assistant. Or open it in HACS directly:
+1. In HACS, search for **GenieACS**, download it, and restart Home Assistant. Or open it in HACS directly:
 
    [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=GeiserX&repository=genieacs-ha&category=integration)
 
 2. Go to **Settings > Devices & services > Add integration** and search for **GenieACS**.
-3. Enter your NBI URL, for example `http://genieacs:7557`. If your NBI needs Basic auth, put it behind HTTPS and use an `https://` URL, so the credentials are not sent in clear text.
+3. Enter your NBI URL, for example `http://genieacs:7557`. If your NBI needs Basic auth, put it behind HTTPS and use an `https://` URL so credentials are not sent in clear text.
 
 Manual install and what a working setup looks like are in [Getting started](https://geiserx.github.io/genieacs-ha/getting-started/).
 
@@ -41,11 +41,11 @@ Manual install and what a working setup looks like are in [Getting started](http
 
 The full documentation is at [geiserx.github.io/genieacs-ha](https://geiserx.github.io/genieacs-ha/).
 
-- [Getting started](https://geiserx.github.io/genieacs-ha/getting-started/): prerequisites, HACS and manual install, configuration, first run
-- [Usage](https://geiserx.github.io/genieacs-ha/usage/): the entities, TR-181 and TR-098, an example automation
-- [How it works](https://geiserx.github.io/genieacs-ha/how-it-works/): every request to GenieACS, the parameter behind each sensor, where the credentials are kept
-- [Troubleshooting](https://geiserx.github.io/genieacs-ha/troubleshooting/): each setup error and odd sensor with its fix, and what to put in a bug report
-- [Development](https://geiserx.github.io/genieacs-ha/development/): tests, CI checks, building the docs, releases
+- [Getting started](https://geiserx.github.io/genieacs-ha/getting-started/): prerequisites, HACS and manual install, configuration, options, reconfigure, and reauth
+- [Usage](https://geiserx.github.io/genieacs-ha/usage/): entities, services, TR-181 and TR-098 support, and an example automation
+- [How it works](https://geiserx.github.io/genieacs-ha/how-it-works/): NBI requests, parameter paths, diagnostics redaction, and credentials
+- [Troubleshooting](https://geiserx.github.io/genieacs-ha/troubleshooting/): setup errors, sensor issues, and bug reports
+- [Development](https://geiserx.github.io/genieacs-ha/development/): tests, linting, type checking, docs build, and releases
 
 ## Related projects
 

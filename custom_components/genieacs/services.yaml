@@ -1,0 +1,58 @@
+refresh_object:
+  name: Refresh TR-069 object
+  description: Queue a refreshObject task in GenieACS for a specific TR-069 parameter path on a device.
+  fields:
+    device_id:
+      name: GenieACS device ID
+      description: The GenieACS _id of the target CPE device (for example 001122-Router-SN001).
+      required: true
+      example: "001122-TestRouter-AABBCC"
+      selector:
+        text:
+    object_name:
+      name: Object path
+      description: The dot-free TR-069 object path to refresh (for example Device.DeviceInfo or InternetGatewayDevice.WANDevice).
+      required: true
+      example: "Device.DeviceInfo"
+      selector:
+        text:
+
+set_parameter:
+  name: Set TR-069 parameter
+  description: Queue a setParameterValues task in GenieACS to update a TR-069 parameter on a device.
+  fields:
+    device_id:
+      name: GenieACS device ID
+      description: The GenieACS _id of the target CPE device.
+      required: true
+      example: "001122-TestRouter-AABBCC"
+      selector:
+        text:
+    parameter_name:
+      name: Parameter path
+      description: Full TR-069 parameter path to update.
+      required: true
+      example: "Device.ManagementServer.PeriodicInformInterval"
+      selector:
+        text:
+    parameter_value:
+      name: Value
+      description: New value to assign to the parameter.
+      required: true
+      example: "300"
+      selector:
+        text:
+    parameter_type:
+      name: XSD type
+      description: TR-069 XSD data type for the value.
+      required: false
+      default: "xsd:string"
+      example: "xsd:unsignedInt"
+      selector:
+        select:
+          options:
+            - "xsd:string"
+            - "xsd:int"
+            - "xsd:unsignedInt"
+            - "xsd:boolean"
+            - "xsd:dateTime"

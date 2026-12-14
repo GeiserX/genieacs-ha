@@ -2,19 +2,18 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime, timedelta
 import logging
-from typing import Any
+from datetime import UTC, datetime, timedelta
 
 from homeassistant.components.binary_sensor import (
     BinarySensorDeviceClass,
     BinarySensorEntity,
 )
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import GenieAcsConfigEntry
-from .const import DOMAIN, ONLINE_THRESHOLD_SECONDS
+from .api import parse_last_inform
 from .coordinator import GenieAcsCoordinator
 from .entity import GenieAcsEntity
 
@@ -26,13 +25,24 @@ async def async_setup_entry(
     entry: GenieAcsConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    """Set up GenieACS binary sensors from a config entry."""
+    """Set up GenieACS binary sensors from a config entry with dynamic discovery."""
     coordinator: GenieAcsCoordinator = entry.runtime_data
-    entities: list[GenieAcsOnlineBinarySensor] = [
-        GenieAcsOnlineBinarySensor(coordinator, device_id)
-        for device_id in coordinator.data
-    ]
-    async_add_entities(entities)
+    known_devices: set[str] = set()
+
+    @callback
+    def _async_add_new_devices() -> None:
+        new_ids = set(coordinator.data) - known_devices
+        if not new_ids:
+            return
+        known_devices.update(new_ids)
+        entities = [
+            GenieAcsOnlineBinarySensor(coordinator, device_id)
+            for device_id in sorted(new_ids)
+        ]
+        async_add_entities(entities)
+
+    _async_add_new_devices()
+    entry.async_on_unload(coordinator.async_add_listener(_async_add_new_devices))
 
 
 class GenieAcsOnlineBinarySensor(GenieAcsEntity, BinarySensorEntity):
@@ -52,19 +62,14 @@ class GenieAcsOnlineBinarySensor(GenieAcsEntity, BinarySensorEntity):
 
     @property
     def is_on(self) -> bool | None:
-        """Return True if the device reported within the last 5 minutes."""
+        """Return True if the device reported within the configured threshold."""
         data = self.device_data
         if data is None:
             return None
-        last_inform = data.get("last_inform")
-        if last_inform is None:
+        informed_at = parse_last_inform(data.get("last_inform"))
+        if informed_at is None:
             return False
-        try:
-            if isinstance(last_inform, str):
-                informed_at = datetime.fromisoformat(last_inform.replace("Z", "+00:00"))
-            else:
-                informed_at = datetime.fromtimestamp(last_inform / 1000, tz=UTC)
-        except (ValueError, TypeError, OSError):
-            return False
-        threshold = datetime.now(UTC) - timedelta(seconds=ONLINE_THRESHOLD_SECONDS)
+        threshold = datetime.now(UTC) - timedelta(
+            seconds=self.coordinator.online_threshold
+        )
         return informed_at >= threshold

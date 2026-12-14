@@ -46,12 +46,13 @@ class GenieAcsEntity(CoordinatorEntity[GenieAcsCoordinator]):
             if manufacturer and model
             else data.get("serial") or self._device_id
         )
-        nbi_url: str = self.coordinator.client._nbi_url
         return DeviceInfo(
             identifiers={(DOMAIN, self._device_id)},
             name=name,
             manufacturer=manufacturer,
             model=model,
+            serial_number=data.get("serial"),
+            hw_version=data.get("hardware_version"),
             sw_version=data.get("firmware"),
-            configuration_url=nbi_url,
+            configuration_url=self.coordinator.client.nbi_url,
         )

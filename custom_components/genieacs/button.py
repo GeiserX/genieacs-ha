@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable, Coroutine
 from dataclasses import dataclass
-import logging
 from typing import Any
 
 from homeassistant.components.button import (
@@ -13,11 +13,12 @@ from homeassistant.components.button import (
     ButtonEntityDescription,
 )
 from homeassistant.const import EntityCategory
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import GenieAcsConfigEntry
-from .api import GenieAcsApiClient
+from .api import GenieAcsApiClient, GenieAcsError
 from .coordinator import GenieAcsCoordinator
 from .entity import GenieAcsEntity
 
@@ -50,6 +51,15 @@ BUTTON_DESCRIPTIONS: tuple[GenieAcsButtonDescription, ...] = (
             did, data.get("root")
         ),
     ),
+    GenieAcsButtonDescription(
+        key="summon",
+        translation_key="summon",
+        icon="mdi:bell-ring-outline",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        press_fn=lambda client, did, data: client.async_summon_device(
+            did, data.get("root")
+        ),
+    ),
 )
 
 
@@ -58,14 +68,25 @@ async def async_setup_entry(
     entry: GenieAcsConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    """Set up GenieACS buttons from a config entry."""
+    """Set up GenieACS buttons from a config entry with dynamic discovery."""
     coordinator: GenieAcsCoordinator = entry.runtime_data
-    entities: list[GenieAcsButton] = [
-        GenieAcsButton(coordinator, device_id, description)
-        for device_id in coordinator.data
-        for description in BUTTON_DESCRIPTIONS
-    ]
-    async_add_entities(entities)
+    known_devices: set[str] = set()
+
+    @callback
+    def _async_add_new_devices() -> None:
+        new_ids = set(coordinator.data) - known_devices
+        if not new_ids:
+            return
+        known_devices.update(new_ids)
+        entities = [
+            GenieAcsButton(coordinator, device_id, description)
+            for device_id in sorted(new_ids)
+            for description in BUTTON_DESCRIPTIONS
+        ]
+        async_add_entities(entities)
+
+    _async_add_new_devices()
+    entry.async_on_unload(coordinator.async_add_listener(_async_add_new_devices))
 
 
 class GenieAcsButton(GenieAcsEntity, ButtonEntity):
@@ -86,7 +107,12 @@ class GenieAcsButton(GenieAcsEntity, ButtonEntity):
 
     async def async_press(self) -> None:
         """Handle the button press."""
-        await self.entity_description.press_fn(
-            self.coordinator.client, self._device_id, self.device_data or {}
-        )
+        try:
+            await self.entity_description.press_fn(
+                self.coordinator.client, self._device_id, self.device_data or {}
+            )
+        except GenieAcsError as err:
+            raise HomeAssistantError(
+                f"Failed to execute '{self.entity_description.key}' on '{self._device_id}': {err}"
+            ) from err
         await self.coordinator.async_request_refresh()
