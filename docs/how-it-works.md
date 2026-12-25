@@ -1,3 +1,8 @@
+---
+title: "GenieACS NBI requests, TR-069 parameter paths, and security"
+description: "How the integration polls GenieACS NBI on port 7557, maps TR-181 and TR-098 parameters, queues URL-encoded tasks, and redacts credentials in diagnostics."
+---
+
 # How it works
 
 The integration never talks to a router directly. It reads device data from the GenieACS NBI (Northbound Interface) REST API on port 7557. When you press a button or call a service, it queues a task in GenieACS, which handles the TR-069 session.

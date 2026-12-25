@@ -1,4 +1,6 @@
 ---
+title: "GenieACS Home Assistant integration for TR-069 routers"
+description: "Monitor and control GenieACS TR-069 routers, ONTs, and gateways in Home Assistant with Online, WAN IP, uptime, firmware, optical power, and task buttons."
 hide:
   - navigation
 ---

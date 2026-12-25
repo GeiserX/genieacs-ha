@@ -1,3 +1,8 @@
+---
+title: "Repository audit report: security, lint, and CI hardening"
+description: "Audit summary for v1.1.0 covering URL-encoded device IDs, SSL verification, redacted diagnostics, TR-181 WAN IP extraction, ruff, mypy, and CI coverage gates."
+---
+
 # Tidy-repo audit report
 
 Date: 2026-12-14

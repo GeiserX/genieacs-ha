@@ -1,3 +1,8 @@
+---
+title: "Home Assistant hardware, Linux VPS hosting, and discounts"
+description: "Recommended Home Assistant Green hardware, mini PCs, and Docker-ready Linux VPS hosting for GenieACS, plus companion projects and ways to support."
+---
+
 # Useful tools & discounts
 
 Tools and discounts that pair well with genieacs-ha.

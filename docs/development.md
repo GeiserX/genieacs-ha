@@ -1,3 +1,8 @@
+---
+title: "Run ruff, mypy, pytest, HACS checks, and Zensical docs"
+description: "Set up a local Python venv, run ruff, mypy, and pytest with a 90% coverage gate, test in Home Assistant with simulated CPEs, and build Zensical docs."
+---
+
 # Development
 
 ## Layout

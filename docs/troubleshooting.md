@@ -1,3 +1,8 @@
+---
+title: "Fix NBI connection, auth, offline, Unknown, and task issues"
+description: "Resolve invalid URL, NBI connection and SSL errors, HTTP 401 reauth prompts, unavailable entities, offline false alarms, Unknown sensors, and queued tasks."
+---
+
 # Troubleshooting
 
 ## Invalid URL
