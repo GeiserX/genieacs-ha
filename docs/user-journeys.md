@@ -1,3 +1,8 @@
+---
+title: "End-to-end Home Assistant verification and journey report"
+description: "Walkthrough of config, reconfigure, reauth, options, entities, services, dynamic discovery, and diagnostics tested against real Home Assistant and mock NBI."
+---
+
 # User journey report
 
 Date: 2026-12-14

@@ -1,3 +1,8 @@
+---
+title: "Entities, TR-181/TR-098 support, services, and automations"
+description: "Reference for Online, WAN IP, uptime, diagnostic, and opt-in optical sensors, task buttons, refresh_object and set_parameter services, and offline alerts."
+---
+
 # Usage
 
 ## Entities

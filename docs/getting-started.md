@@ -1,3 +1,8 @@
+---
+title: "Install from HACS and configure the GenieACS NBI URL"
+description: "Install GenieACS from the HACS default store or manually, enter your NBI URL, optional Basic auth, and SSL verification, and tune poll and online options."
+---
+
 # Getting started
 
 ## Prerequisites
