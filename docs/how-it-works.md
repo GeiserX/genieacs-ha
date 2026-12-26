@@ -24,7 +24,7 @@ flowchart LR
 |------|--------------------|
 | You submit setup, reconfigure, or reauth | `GET /devices/?projection=_id&limit=1` (15 s timeout) |
 | Each poll (default every 60 s) and after a task | `GET /devices/` with projected `_id`, `_deviceId`, `_lastInform`, `_registered`, `_tags`, `DeviceInfo`, `WANDevice`, `Device.IP.Interface`, `Device.PPP.Interface`, `Device.WiFi.SSID`, `InternetGatewayDevice.LANDevice.1.WLANConfiguration.1.SSID`, and `Device.Optical.Interface` |
-| You press **Reboot** | `POST /devices/<encoded device ID>/tasks?connection_request=&timeout=3000` with `{"name": "reboot"}` (20 s timeout) |
+| You press **Reboot** | `POST /devices/<encoded device ID>/tasks?connection_request=&timeout=3000` with `{"name": "reboot"}` (130 s timeout) |
 | You press **Refresh parameters** | The same `POST` with `{"name": "refreshObject", "objectName": "<root>.DeviceInfo"}` under the device's reported root |
 | You press **Connection request** | The same `POST` with `{"name": "getParameterValues", "parameterNames": ["<root>.DeviceInfo.UpTime"]}` |
 | You call `genieacs.refresh_object` or `genieacs.set_parameter` | The same `POST` with a `refreshObject` or `setParameterValues` task body |
@@ -48,8 +48,8 @@ Each value comes from GenieACS's stored copy of the device document, checked und
 | WAN IP address | TR-098 `WANIPConnection` / `WANPPPConnection` `ExternalIPAddress`, TR-181 `Device.PPP.Interface.*.IPCP.LocalIPAddress`, or TR-181 `Device.IP.Interface.*.IPv4Address.*.IPAddress` (skipping loopback, preferring globally routable IPs) |
 | Wi-Fi SSID | `Device.WiFi.SSID.1.SSID` or `InternetGatewayDevice.LANDevice.1.WLANConfiguration.1.SSID` |
 | Tags | GenieACS `_tags` array, joined with `, ` |
-| Optical RX power | `Device.Optical.Interface.1.RxPower` or TR-098 ONT vendor paths (`X_GponInterafceConfig.RXPower`, `X_HW_OpticalInfo.RxPower`, `X_ZTE-COM_OpticalInfo.RxPower`) |
-| Optical TX power | `Device.Optical.Interface.1.TxPower` or TR-098 ONT vendor paths (`X_GponInterafceConfig.TXPower`, `X_HW_OpticalInfo.TxPower`, `X_ZTE-COM_OpticalInfo.TxPower`) |
+| Optical RX power | `Device.Optical.Interface.1.OpticalSignalLevel` (thousandths of dBm), `Device.Optical.Interface.1.RxPower`, or TR-098 ONT vendor paths (`X_GponInterafceConfig.RXPower`, `X_HW_OpticalInfo.RxPower`, `X_ZTE-COM_OpticalInfo.RxPower`) |
+| Optical TX power | `Device.Optical.Interface.1.TransmitOpticalLevel` (thousandths of dBm), `Device.Optical.Interface.1.TxPower`, or TR-098 ONT vendor paths (`X_GponInterafceConfig.TXPower`, `X_HW_OpticalInfo.TxPower`, `X_ZTE-COM_OpticalInfo.TxPower`) |
 
 ## What Home Assistant gets
 
